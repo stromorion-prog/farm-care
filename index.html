@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Buku Kebun: Cabe & Melon</title>
+<title>Buku Kebun</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2f6f3a">
 <link rel="icon" href="icon-192.png">
@@ -75,7 +75,8 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';se
 
 const TPL={
 cabe:[[0,'Tanam dan siram perdana'],[7,'Sulam bibit yang mati'],[14,'Pupuk susulan 1 dan semprot pencegahan'],[21,'Pasang ajir dan ikat tanaman'],[28,'Wiwil tunas bawah'],[35,'Pupuk susulan 2'],[45,'Semprot pencegahan jamur dan hama'],[60,'Pupuk susulan 3 (menjelang berbuah)'],[75,'Perkiraan panen perdana']],
-melon:[[0,'Tanam dan siram perdana'],[7,'Pupuk susulan 1'],[14,'Arahkan dan ikat rambatan'],[21,'Pupuk susulan 2 dan semprot pencegahan'],[28,'Pangkas tunas lateral bawah'],[35,'Polinasi pagi hari, catat tanggalnya'],[45,'Seleksi buah, sisakan 1 per tanaman'],[55,'Pupuk kalium, kurangi air'],[65,'Perkiraan panen']]};
+melon:[[0,'Tanam dan siram perdana'],[7,'Pupuk susulan 1'],[14,'Arahkan dan ikat rambatan'],[21,'Pupuk susulan 2 dan semprot pencegahan'],[28,'Pangkas tunas lateral bawah'],[35,'Polinasi pagi hari, catat tanggalnya'],[45,'Seleksi buah, sisakan 1 per tanaman'],[55,'Pupuk kalium, kurangi air'],[65,'Perkiraan panen']],
+semangka:[[0,'Tanam dan siram perdana'],[7,'Sulam bibit yang mati'],[10,'Pupuk susulan 1'],[14,'Arahkan sulur dan atur rambatan'],[21,'Pupuk susulan 2 dan semprot pencegahan'],[28,'Pangkas tunas lateral, sisakan cabang utama'],[35,'Polinasi pagi hari, catat tanggalnya'],[42,'Seleksi buah, sisakan 1 sampai 2 per tanaman'],[50,'Pupuk kalium saat buah membesar'],[60,'Kurangi air menjelang panen'],[65,'Perkiraan panen (sekitar 35 hari setelah polinasi)']]};
 
 const TABS=['Blok','Jadwal','Log','Biaya','Panen','Hitung'];
 let ht='Pestisida',LP=null;
@@ -105,14 +106,14 @@ function sum(b){const bi=S.biaya.filter(x=>x.blok===b.id).reduce((a,x)=>a+x.jml,
 
 function vBlok(){let h=`<details class="card" ${S.blok.length?'':'open'}><summary>+ Tambah blok</summary>
 <label>Nama blok</label><input id="f_nama" placeholder="Contoh: Blok A atas">
-<div class="row"><div><label>Tanaman</label><select id="f_kom"><option value="cabe">Cabe</option><option value="melon">Melon</option></select></div>
+<div class="row"><div><label>Tanaman</label><select id="f_kom"><option value="cabe">Cabe</option><option value="melon">Melon</option><option value="semangka">Semangka</option></select></div>
 <div><label>Varietas</label><input id="f_var"></div></div>
 <div class="row"><div><label>Tanggal tanam</label><input id="f_tgl" type="date" value="${today()}"></div>
 <div><label>Luas (m²)</label><input id="f_luas" type="number" inputmode="decimal"></div>
 <div><label>Jumlah tanaman</label><input id="f_pop" type="number" inputmode="numeric"></div></div>
 <button class="full" onclick="addBlok()">Simpan blok</button></details>`;
  S.blok.forEach(b=>{const s=sum(b);h+=`<div class="card"><div class="item"><div><h3>${esc(b.nama)}</h3>
- <span class="mut">${b.kom==='cabe'?'Cabe':'Melon'}${b.var?' '+esc(b.var):''}, tanam ${fd(b.tgl)}</span></div>
+ <span class="mut">${({cabe:'Cabe',melon:'Melon',semangka:'Semangka'})[b.kom]||b.kom}${b.var?' '+esc(b.var):''}, tanam ${fd(b.tgl)}</span></div>
  <div style="text-align:right"><div class="big">${hst(b)}</div><span class="mut">HST</span></div></div>
  <div class="stats"><div><span class="mut">Tanaman</span><b>${b.pop.toLocaleString('id-ID')}</b></div>
  <div><span class="mut">Panen</span><b>${s.kg.toLocaleString('id-ID')} kg</b></div>
