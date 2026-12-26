@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buku Kebun: Cabe & Melon</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f6f3a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f1e8;--card:#fffdf7;--tx:#2a2418;--mut:#7a7261;--ac:#2f6f3a;--ac2:#c8372d;--bd:#ddd5c0;--ok:#2f6f3a;--warn:#c8372d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17150f;--card:#201d15;--tx:#efe9d8;--mut:#a39b86;--ac:#7fcf8b;--ac2:#ff7a6b;--bd:#3a3526;--ok:#7fcf8b;--warn:#ff7a6b}}
+:root[data-theme="dark"]{--bg:#17150f;--card:#201d15;--tx:#efe9d8;--mut:#a39b86;--ac:#7fcf8b;--ac2:#ff7a6b;--bd:#3a3526;--ok:#7fcf8b;--warn:#ff7a6b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:84px}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:0}
+header{padding:18px 16px 6px;max-width:640px;margin:0 auto}
+header h1{font-size:26px}
+header p{margin:2px 0 0;color:var(--mut);font-size:14px}
+main{max-width:640px;margin:0 auto;padding:8px 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin:10px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1 1 120px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 2px}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+button{border:1px solid var(--ac);background:var(--ac);color:var(--bg);padding:10px 14px;border-radius:8px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--mut);border-color:var(--bd);font-weight:400;padding:6px 10px;font-size:13px}
+button.danger{color:var(--warn);border-color:var(--warn)}
+.full{width:100%;margin-top:12px}
+details>summary{cursor:pointer;font-weight:600;color:var(--ac);padding:4px 0}
+.mut{color:var(--mut);font-size:14px}
+.big{font-family:Georgia,serif;font-size:30px;line-height:1}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mut)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px;margin-top:10px;font-size:14px}
+.stats b{display:block;font-size:15px}
+.pos{color:var(--ok)}.neg{color:var(--warn)}
+.res .item{padding:7px 0;border-top:1px solid var(--bd)}.res .item:first-of-type{border-top:0}
+.note{font-size:13px;color:var(--mut);border-left:3px solid var(--ac2);padding:6px 10px;margin:10px 0}
+.task{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--bd)}
+.task:first-of-type{border-top:0}
+.task input{width:22px;height:22px;margin-top:2px;flex:none}
+.late{border-left:4px solid var(--warn)}.now{border-left:4px solid var(--ac)}.soon{border-left:4px solid var(--bd)}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.item img{max-width:100%;border-radius:8px;margin-top:8px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;background:none;border:0;border-radius:0;color:var(--mut);padding:14px 2px;font-size:14px;font-weight:500}
+nav button.on{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header><h1>Buku Kebun</h1><p id="tgl"></p></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="toast"></div>
+<script>
+const K='tani_v1';
+let S={blok:[],done:{},log:[],biaya:[],panen:[]},tab='Blok',pend='';
+try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Gagal menyimpan. Penyimpanan HP mungkin penuh.')}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const hst=b=>Math.floor((new Date(today())-new Date(b.tgl))/864e5);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const v=i=>{const e=$('#'+i);return e?e.value.trim():''};
+const bn=id=>{const b=S.blok.find(x=>x.id===id);return b?b.nama:'(blok dihapus)'};
+const fd=s=>new Date(s).toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2200)}
+
+const TPL={
+cabe:[[0,'Tanam dan siram perdana'],[7,'Sulam bibit yang mati'],[14,'Pupuk susulan 1 dan semprot pencegahan'],[21,'Pasang ajir dan ikat tanaman'],[28,'Wiwil tunas bawah'],[35,'Pupuk susulan 2'],[45,'Semprot pencegahan jamur dan hama'],[60,'Pupuk susulan 3 (menjelang berbuah)'],[75,'Perkiraan panen perdana']],
+melon:[[0,'Tanam dan siram perdana'],[7,'Pupuk susulan 1'],[14,'Arahkan dan ikat rambatan'],[21,'Pupuk susulan 2 dan semprot pencegahan'],[28,'Pangkas tunas lateral bawah'],[35,'Polinasi pagi hari, catat tanggalnya'],[45,'Seleksi buah, sisakan 1 per tanaman'],[55,'Pupuk kalium, kurangi air'],[65,'Perkiraan panen']]};
+
+const TABS=['Blok','Jadwal','Log','Biaya','Panen','Hitung'];
+let ht='Pestisida',LP=null;
+function go(t){tab=t;pend='';render()}
+function del(kind,id){if(pend!==kind+id){pend=kind+id;render();return}
+ pend='';S[kind]=S[kind].filter(x=>x.id!==id);if(kind==='blok'){['log','biaya','panen'].forEach(k=>S[k]=S[k].filter(x=>x.blok!==id))}save();render()}
+const delBtn=(k,id)=>`<button class="ghost ${pend===k+id?'danger':''}" onclick="del('${k}','${id}')">${pend===k+id?'Yakin hapus?':'Hapus'}</button>`;
+const opts=()=>S.blok.map(b=>`<option value="${b.id}">${esc(b.nama)}</option>`).join('');
+const needBlok=()=>S.blok.length?'':'<div class="card mut">Belum ada blok. Tambah blok dulu di tab Blok.</div>';
+
+function addBlok(){const nama=v('f_nama'),tgl=v('f_tgl');if(!nama||!tgl)return toast('Isi nama blok dan tanggal tanam.');
+ S.blok.push({id:uid(),nama,kom:v('f_kom'),var:v('f_var'),tgl,luas:+v('f_luas')||0,pop:+v('f_pop')||0});save();render()}
+function tg(key){if(S.done[key])delete S.done[key];else S.done[key]=1;save();render()}
+async function addLog(){const b=v('f_blok'),cat=v('f_cat');if(!b||!cat)return toast('Pilih blok dan tulis catatan.');
+ const f=$('#f_foto').files[0];const img=await foto(f);
+ S.log.unshift({id:uid(),blok:b,tgl:today(),cat,img});save();render()}
+function addBiaya(){const b=v('f_blok'),j=+v('f_jml');if(!b||!j)return toast('Pilih blok dan isi jumlah.');
+ S.biaya.unshift({id:uid(),blok:b,tgl:v('f_tgl')||today(),kat:v('f_kat'),jml:j,ket:v('f_ket')});save();render()}
+function addPanen(){const b=v('f_blok'),kg=+v('f_kg'),h=+v('f_hrg');if(!b||!kg)return toast('Pilih blok dan isi berat panen.');
+ S.panen.unshift({id:uid(),blok:b,tgl:v('f_tgl')||today(),kg,hrg:h});save();render()}
+function foto(f){return new Promise(r=>{if(!f)return r('');const im=new Image(),u=URL.createObjectURL(f);
+ im.onload=()=>{const s=Math.min(1,480/im.width),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.6))};im.onerror=()=>r('');im.src=u})}
+
+function sum(b){const bi=S.biaya.filter(x=>x.blok===b.id).reduce((a,x)=>a+x.jml,0);
+ const p=S.panen.filter(x=>x.blok===b.id),kg=p.reduce((a,x)=>a+x.kg,0),rev=p.reduce((a,x)=>a+x.kg*x.hrg,0);return{bi,kg,rev,laba:rev-bi}}
+
+function vBlok(){let h=`<details class="card" ${S.blok.length?'':'open'}><summary>+ Tambah blok</summary>
+<label>Nama blok</label><input id="f_nama" placeholder="Contoh: Blok A atas">
+<div class="row"><div><label>Tanaman</label><select id="f_kom"><option value="cabe">Cabe</option><option value="melon">Melon</option></select></div>
+<div><label>Varietas</label><input id="f_var"></div></div>
+<div class="row"><div><label>Tanggal tanam</label><input id="f_tgl" type="date" value="${today()}"></div>
+<div><label>Luas (m²)</label><input id="f_luas" type="number" inputmode="decimal"></div>
+<div><label>Jumlah tanaman</label><input id="f_pop" type="number" inputmode="numeric"></div></div>
+<button class="full" onclick="addBlok()">Simpan blok</button></details>`;
+ S.blok.forEach(b=>{const s=sum(b);h+=`<div class="card"><div class="item"><div><h3>${esc(b.nama)}</h3>
+ <span class="mut">${b.kom==='cabe'?'Cabe':'Melon'}${b.var?' '+esc(b.var):''}, tanam ${fd(b.tgl)}</span></div>
+ <div style="text-align:right"><div class="big">${hst(b)}</div><span class="mut">HST</span></div></div>
+ <div class="stats"><div><span class="mut">Tanaman</span><b>${b.pop.toLocaleString('id-ID')}</b></div>
+ <div><span class="mut">Panen</span><b>${s.kg.toLocaleString('id-ID')} kg</b></div>
+ <div><span class="mut">Biaya</span><b>${rp(s.bi)}</b></div><div><span class="mut">Pendapatan</span><b>${rp(s.rev)}</b></div>
+ <div><span class="mut">Laba</span><b class="${s.laba>=0?'pos':'neg'}">${rp(s.laba)}</b></div>
+ <div><span class="mut">HPP per kg</span><b>${s.kg?rp(s.bi/s.kg):'-'}</b></div></div>
+ <div style="margin-top:10px">${delBtn('blok',b.id)}</div></div>`});return h+vData()}
+
+function vData(){return `<div class="card"><h3>Cadangan data</h3><p class="mut">Simpan file cadangan secara berkala, terutama sebelum ganti HP atau hapus data Chrome. Memulihkan akan mengganti data di HP ini.</p><div class="row"><button onclick="exportData()">Simpan cadangan</button><button class="ghost" onclick="$('#f_imp').click()">Pulihkan dari file</button></div><input id="f_imp" type="file" accept=".json,application/json" style="display:none" onchange="importData(this.files[0])"></div>`}
+function exportData(){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='buku-kebun-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Cadangan disimpan.')}
+function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.blok))throw 0;S=Object.assign({blok:[],done:{},log:[],biaya:[],panen:[]},d);save();render();toast('Data dipulihkan.')}catch(e){toast('File cadangan tidak valid.')}};r.readAsText(f)}
+
+function vJadwal(){if(!S.blok.length)return needBlok();const G={late:[],now:[],soon:[]};
+ S.blok.forEach(b=>{const d=hst(b);(TPL[b.kom]||[]).forEach(([h,t])=>{const key=b.id+'|'+h,diff=h-d;if(S.done[key])return;
+ const g=diff<0?'late':diff<=2?'now':diff<=7?'soon':null;if(g)G[g].push({key,t,b,h,diff})})});
+ const T={late:'Terlambat',now:'Hari ini dan 2 hari ke depan',soon:'Minggu ini'};let h='',n=0;
+ for(const g of ['late','now','soon']){if(!G[g].length)continue;n++;
+ h+=`<div class="card ${g}"><h3>${T[g]}</h3>`+G[g].sort((a,b)=>a.diff-b.diff).map(x=>`<label class="task" style="color:inherit;font-size:16px;margin:0"><input type="checkbox" onchange="tg('${x.key}')">
+ <span>${esc(x.t)}<br><span class="mut">${esc(x.b.nama)}, HST ${x.h}${x.diff<0?`, lewat ${-x.diff} hari`:x.diff===0?', hari ini':`, ${x.diff} hari lagi`}</span></span></label>`).join('')+'</div>'}
+ return n?h+'<p class="mut">Jadwal ini template umum. Sesuaikan dengan anjuran di lahan lu.</p>':'<div class="card">Semua tugas minggu ini beres.</div>'}
+
+function vLog(){if(!S.blok.length)return needBlok();
+ let h=`<div class="card"><label>Blok</label><select id="f_blok">${opts()}</select><label>Catatan</label><textarea id="f_cat" rows="3" placeholder="Apa yang dikerjakan atau ditemukan hari ini?"></textarea>
+ <label>Foto (opsional)</label><input id="f_foto" type="file" accept="image/*" capture="environment"><button class="full" onclick="addLog()">Simpan catatan</button></div>`;
+ return h+S.log.map(x=>`<div class="card"><div class="item"><div><b>${esc(bn(x.blok))}</b> <span class="mut">${fd(x.tgl)}</span></div>${delBtn('log',x.id)}</div>
+ <div style="white-space:pre-wrap">${esc(x.cat)}</div>${x.img?`<img src="${x.img}" alt="Foto catatan">`:''}</div>`).join('')}
+
+function vBiaya(){if(!S.blok.length)return needBlok();
+ const tot=S.biaya.reduce((a,x)=>a+x.jml,0);
+ return `<div class="card"><label>Blok</label><select id="f_blok">${opts()}</select>
+ <div class="row"><div><label>Kategori</label><select id="f_kat"><option>Pupuk</option><option>Pestisida</option><option>Tenaga kerja</option><option>Bibit</option><option>Listrik/solar</option><option>Lain-lain</option></select></div>
+ <div><label>Jumlah (Rp)</label><input id="f_jml" type="number" inputmode="numeric"></div></div>
+ <div class="row"><div><label>Tanggal</label><input id="f_tgl" type="date" value="${today()}"></div><div><label>Keterangan</label><input id="f_ket"></div></div>
+ <button class="full" onclick="addBiaya()">Simpan biaya</button></div>
+ <p class="mut">Total biaya semua blok: <b>${rp(tot)}</b></p>`+
+ S.biaya.map(x=>`<div class="card item"><div><b>${rp(x.jml)}</b> <span class="pill">${esc(x.kat)}</span><br><span class="mut">${esc(bn(x.blok))}, ${fd(x.tgl)}${x.ket?', '+esc(x.ket):''}</span></div>${delBtn('biaya',x.id)}</div>`).join('')}
+
+function vPanen(){if(!S.blok.length)return needBlok();
+ const kg=S.panen.reduce((a,x)=>a+x.kg,0),rev=S.panen.reduce((a,x)=>a+x.kg*x.hrg,0);
+ return `<div class="card"><label>Blok</label><select id="f_blok">${opts()}</select>
+ <div class="row"><div><label>Tanggal</label><input id="f_tgl" type="date" value="${today()}"></div>
+ <div><label>Berat (kg)</label><input id="f_kg" type="number" inputmode="decimal"></div>
+ <div><label>Harga per kg (Rp)</label><input id="f_hrg" type="number" inputmode="numeric"></div></div>
+ <button class="full" onclick="addPanen()">Simpan panen</button></div>
+ <p class="mut">Total panen: <b>${kg.toLocaleString('id-ID')} kg</b>, pendapatan <b>${rp(rev)}</b></p>`+
+ S.panen.map(x=>`<div class="card item"><div><b>${x.kg.toLocaleString('id-ID')} kg</b> x ${rp(x.hrg)} = ${rp(x.kg*x.hrg)}<br><span class="mut">${esc(bn(x.blok))}, ${fd(x.tgl)}</span></div>${delBtn('panen',x.id)}</div>`).join('')}
+
+const f=x=>x.toLocaleString('id-ID',{maximumFractionDigits:2});
+const qty=(x,u)=>u==='ml'?(x>=1000?f(x/1000)+' L':f(x)+' ml'):(x>=1000?f(x/1000)+' kg':f(x)+' g');
+const num=i=>+v(i)||0;
+const hint=m=>`<span class="mut">${m}</span>`;
+const rowsH=r=>r.map(([k,x])=>`<div class="item"><span>${k}</span><b>${x}</b></div>`).join('');
+const NI='type="number" step="any" inputmode="decimal"';
+function setHt(x){ht=x;pend='';render()}
+function fillBlok(){const b=S.blok.find(x=>x.id===v('c_blok'));if(b){$('#c_luas').value=b.luas||'';const p=$('#c_pop');if(p)p.value=b.pop||''}calc()}
+function saveProd(){const nama=v('c_nama'),d=num('c_dos');if(!nama||!d)return toast('Isi nama produk dan dosis.');S.produk=S.produk||[];S.produk.push({id:uid(),nama,jen:v('c_jen'),dos:d,sat:v('c_sat')});save();render();toast('Produk disimpan.')}
+function loadProd(){const p=(S.produk||[]).find(x=>x.id===v('c_prod'));if(p){$('#c_nama').value=p.nama;$('#c_jen').value=p.jen;$('#c_dos').value=p.dos;$('#c_sat').value=p.sat}calc()}
+function catat(){if(!LP||!v('c_blok'))return;S.biaya.unshift({id:uid(),blok:v('c_blok'),tgl:today(),kat:'Pupuk',jml:LP.c,ket:(LP.nama||'Pupuk')+' '+f(LP.kg)+' kg'});save();toast('Masuk ke tab Biaya.')}
+function calc(){const E=$('#hasil');if(!E)return;E.innerHTML=ht==='Pestisida'?cp():cf()}
+function cp(){const d=num('c_dos'),s=v('c_sat'),L=num('c_luas'),tk=num('c_tk'),vol=num('c_vol'),u=s.startsWith('ml')?'ml':'g';
+ if(!d||!tk)return hint('Isi dosis label dan isi tangki.');
+ const ha=L/1e4,W=ha*vol,nt=W/tk,full=L&&vol;
+ if(s.endsWith('/ha')&&!full)return hint('Dosis per hektar butuh luas dan volume semprot.');
+ let per,tot;
+ if(s.endsWith('/L')){per=d*tk;tot=d*W}else if(s.endsWith('/tangki')){per=d;tot=d*nt}else{tot=d*ha;per=tot/nt}
+ const r=[['Produk per tangki ('+f(tk)+' L)',qty(per,u)]];
+ if(full)r.push(['Air total',f(W)+' L'],['Jumlah tangki',f(nt)+' (siapkan '+Math.ceil(nt)+')'],['Produk total',qty(tot,u)]);
+ return '<h3>'+esc((v('c_nama')||'Hasil')+' ('+v('c_jen')+')')+'</h3>'+rowsH(r)}
+function cf(){const m=v('c_mod'),d=num('c_dos'),pop=num('c_pop'),L=num('c_luas'),lt=num('c_lt');LP=null;
+ if(!d)return hint('Isi dosis pupuk.');
+ let kg,r=[];
+ if(m==='t'){if(!pop)return hint('Isi jumlah tanaman.');kg=d*pop/1e3}
+ else if(m==='h'){if(!L)return hint('Isi luas lahan.');kg=d*L/1e4}
+ else{if(!pop||!lt)return hint('Isi jumlah tanaman dan larutan per tanaman.');const W=lt*pop;kg=d*W/1e3;r.push(['Larutan total',f(W)+' L'])}
+ r.unshift(['Pupuk total',f(kg)+' kg']);
+ const kem=num('c_kem');if(kem)r.push(['Kemasan '+f(kem)+' kg',f(kg/kem)+' (beli '+Math.ceil(kg/kem)+')']);
+ if(pop)r.push(['Rata-rata per tanaman',f(kg*1e3/pop)+' g']);
+ [['N','c_n'],['P₂O₅','c_p'],['K₂O','c_k']].forEach(([k,i])=>{const p=num(i);if(p)r.push(['Unsur '+k,f(kg*p/100)+' kg'])});
+ const hg=num('c_hrg');if(hg){LP={kg,c:Math.round(kg*hg),nama:v('c_nama')};r.push(['Perkiraan biaya',rp(kg*hg)])}
+ return '<h3>'+esc(v('c_nama')||'Hasil')+'</h3>'+rowsH(r)+(LP&&v('c_blok')?'<button class="full" onclick="catat()">Catat sebagai biaya</button>':'')}
+function vHitung(){const P=ht==='Pestisida';
+ let h=`<div class="row" style="margin-top:8px"><button class="${P?'':'ghost'}" onclick="setHt('Pestisida')">Pestisida</button><button class="${P?'ghost':''}" onclick="setHt('Pupuk')">Pupuk</button></div>`;
+ const bl=`<label>Blok (isi luas otomatis)</label><select id="c_blok" onchange="fillBlok()"><option value="">Pilih blok (opsional)</option>${opts()}</select>`;
+ if(P){const pl=(S.produk||[]).map(p=>`<div class="card item"><div><b>${esc(p.nama)}</b> <span class="pill">${esc(p.jen)}</span><br><span class="mut">${p.dos} ${esc(p.sat)}</span></div>${delBtn('produk',p.id)}</div>`).join('');
+  h+=`<div class="card" oninput="calc()"><label>Produk tersimpan</label><select id="c_prod" onchange="loadProd()"><option value="">(isi manual)</option>${(S.produk||[]).map(p=>`<option value="${p.id}">${esc(p.nama)}</option>`).join('')}</select>
+<div class="row"><div><label>Jenis</label><select id="c_jen">${['Insektisida','Fungisida','Herbisida','Bakterisida','Akarisida','Nematisida','Moluskisida','Perekat/ZPT/lain'].map(x=>`<option>${x}</option>`).join('')}</select></div><div><label>Nama produk</label><input id="c_nama"></div></div>
+<div class="row"><div><label>Dosis di label</label><input id="c_dos" ${NI}></div><div><label>Satuan</label><select id="c_sat">${['ml/L','g/L','ml/tangki','g/tangki','ml/ha','g/ha'].map(x=>`<option>${x}</option>`).join('')}</select></div></div>
+${bl}
+<div class="row"><div><label>Luas (m²)</label><input id="c_luas" ${NI}></div><div><label>Isi tangki (L)</label><input id="c_tk" ${NI} value="16"></div><div><label>Volume semprot (L/ha)</label><input id="c_vol" ${NI} value="500"></div></div>
+<button class="ghost full" onclick="saveProd()">Simpan produk ini</button></div>
+<div class="card res" id="hasil"></div>
+<div class="note">Ini hanya hitungan. Dosis, interval semprot, dan masa tunggu panen selalu mengikuti label kemasan. Pakai APD dan jangan mencampur produk tanpa cek kompatibilitasnya di label.</div>${pl?'<h3 style="margin-top:14px">Produk tersimpan</h3>'+pl:''}`}
+ else{h+=`<div class="card" oninput="calc()">${bl}
+<div class="row"><div><label>Nama pupuk</label><input id="c_nama" placeholder="Contoh: NPK 16-16-16"></div><div><label>Cara hitung</label><select id="c_mod"><option value="t">g per tanaman</option><option value="h">kg per hektar</option><option value="k">kocor (g per liter)</option></select></div></div>
+<div class="row"><div><label>Dosis</label><input id="c_dos" ${NI}></div><div><label>Larutan per tanaman (L), khusus kocor</label><input id="c_lt" ${NI} value="0.25"></div></div>
+<div class="row"><div><label>Jumlah tanaman</label><input id="c_pop" ${NI}></div><div><label>Luas (m²)</label><input id="c_luas" ${NI}></div></div>
+<div class="row"><div><label>N (%)</label><input id="c_n" ${NI}></div><div><label>P₂O₅ (%)</label><input id="c_p" ${NI}></div><div><label>K₂O (%)</label><input id="c_k" ${NI}></div></div>
+<div class="row"><div><label>Harga per kg (Rp)</label><input id="c_hrg" ${NI}></div><div><label>Isi kemasan (kg)</label><input id="c_kem" ${NI} value="50"></div></div></div>
+<div class="card res" id="hasil"></div>
+<div class="note">Dosis pupuk tergantung fase tanaman, jenis tanah, dan rekomendasi setempat. Kandungan N, P, K diisi dari label kemasan.</div>`}
+ return h}
+function render(){$('#tgl').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ $('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('');
+ $('#app').innerHTML={Blok:vBlok,Jadwal:vJadwal,Log:vLog,Biaya:vBiaya,Panen:vPanen,Hitung:vHitung}[tab]();if(tab==='Hitung')calc()}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script>
+</body>
+</html>
