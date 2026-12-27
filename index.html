@@ -50,15 +50,69 @@ nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);b
 nav button{flex:1;background:none;border:0;border-radius:0;color:var(--mut);padding:14px 1px;font-size:12px;font-weight:500}
 nav button.on{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none;z-index:9}
+
+/* Buku Kebun 2.0: modern, mobile-first visual layer */
+:root{--bg:#f3f6f0;--card:#ffffff;--tx:#1c2b22;--mut:#718078;--ac:#287447;--ac2:#c45d4d;--bd:#e1e9e1;--ok:#287447;--warn:#c45d4d;--soft:#eaf4eb;color-scheme:light}
+:root[data-theme="light"]{--bg:#f3f6f0;--card:#fff;--tx:#1c2b22;--mut:#718078;--ac:#287447;--ac2:#c45d4d;--bd:#e1e9e1;--ok:#287447;--warn:#c45d4d;--soft:#eaf4eb;color-scheme:light}
+:root[data-theme="dark"]{--bg:#101a15;--card:#192720;--tx:#e8f0e9;--mut:#9aaba0;--ac:#83d69b;--ac2:#ff8978;--bd:#2b3c31;--ok:#83d69b;--warn:#ff8978;--soft:#20382a;color-scheme:dark}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--tx);font-size:15px;line-height:1.5;padding-bottom:calc(82px + env(safe-area-inset-bottom,0px));transition:background .2s ease,color .2s ease}
+h1,h2,h3{font-family:inherit;letter-spacing:-.025em}
+header{max-width:760px;padding:22px 18px 12px}
+.brandline{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand-copy{min-width:0}
+.eyebrow{display:block;color:var(--ac);font-size:10px;font-weight:800;letter-spacing:.13em;margin-bottom:4px}
+header h1{font-size:clamp(25px,7vw,32px);font-weight:800;line-height:1.12}
+header p{font-size:13px;margin-top:5px}
+.theme-toggle{flex:0 0 44px;width:44px;height:44px;padding:0;border:1px solid var(--bd);border-radius:14px;background:var(--card);color:var(--tx);font-size:21px;box-shadow:0 4px 14px #10271910}
+main{max-width:760px;padding:8px 16px 20px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 5px 18px #14271a0a;transition:border-color .18s ease,transform .18s ease,background .2s ease}
+.card h3{font-size:18px;font-weight:750}
+.row{gap:10px}
+input,select,textarea{border-radius:12px;border-color:var(--bd);padding:12px;background:var(--bg);min-height:44px}
+textarea{min-height:92px}
+button{border-radius:12px;min-height:42px}
+button:not(.ghost):active{transform:scale(.98)}
+button.ghost{border-radius:11px;padding:8px 11px;font-size:13px}
+details>summary{padding:5px 0;font-size:17px}
+.mut{font-size:13px}
+.big{font-family:inherit;font-size:32px;font-weight:800;letter-spacing:-.04em}
+.pill{border-radius:99px;padding:4px 9px;font-weight:650;background:var(--bg)}
+.stats{gap:12px 16px;margin-top:16px}
+.stats>div{min-width:0}
+.stats b{font-size:16px;font-weight:750;margin-top:2px;overflow-wrap:anywhere}
+.item{align-items:center}
+.item>div:first-child{min-width:0}
+.note{border-left-width:3px;border-radius:0 10px 10px 0;background:var(--bg);padding:10px 12px}
+.task{gap:12px;padding:11px 0}
+.task input{accent-color:var(--ac)}
+.overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.overview-heading{grid-column:1/-1;display:flex;align-items:end;justify-content:space-between;gap:8px;padding:2px 2px 0}
+.overview-heading strong{font-size:17px;letter-spacing:-.02em}
+.overview-heading span{font-size:11px;color:var(--mut)}
+.metric{min-width:0;padding:14px;border:1px solid var(--bd);border-radius:16px;background:var(--card);box-shadow:0 4px 14px #14271a08}
+.metric-label{display:block;color:var(--mut);font-size:11px;font-weight:650}
+.metric-value{display:block;margin-top:4px;font-size:clamp(18px,5vw,23px);font-weight:800;letter-spacing:-.04em;overflow-wrap:anywhere}
+.metric-foot{display:block;color:var(--mut);font-size:10px;margin-top:2px}
+#nav{left:0;right:0;display:flex;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;background:color-mix(in srgb,var(--card) 94%,transparent);border-top:1px solid var(--bd);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px));scrollbar-width:none}
+#nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 58px;min-width:58px;min-height:54px;padding:8px 3px 6px;font-size:11px;font-weight:650;white-space:nowrap;border-radius:12px;color:var(--mut)}
+nav button.on{color:var(--ac);background:var(--soft);box-shadow:none}
+#toast{border:1px solid var(--bd);box-shadow:0 8px 28px #0002;border-radius:14px;bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+@media(min-width:640px){header{padding:28px 24px 14px}main{padding:10px 24px 28px}.overview{grid-template-columns:repeat(4,minmax(0,1fr))}.card{padding:18px}#nav{justify-content:center;padding-left:max(12px,calc((100vw - 720px)/2));padding-right:max(12px,calc((100vw - 720px)/2))}nav button{flex:0 1 100px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
-<header><h1>Buku Kebun</h1><p id="tgl"></p></header>
+<header><div class="brandline"><div class="brand-copy"><span class="eyebrow">CATATAN & MANAJEMEN PERTANIAN</span><h1>Buku Kebun</h1><p id="tgl"></p></div><button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Ganti tema" title="Ganti tema">◐</button></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
 const K='tani_v1';
+try{const savedTheme=localStorage.getItem('bk_theme');if(savedTheme==='light'||savedTheme==='dark')document.documentElement.dataset.theme=savedTheme}catch(e){}
+function toggleTheme(){const next=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('bk_theme',next)}catch(e){}const b=document.getElementById('themeToggle');if(b)b.textContent=next==='dark'?'☀':'☾';const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=next==='dark'?'#101a15':'#287447'}
 let S={blok:[],done:{},log:[],biaya:[],panen:[],stok:[],pakai:[],tpl:{}},tab='Blok',pend='';
 try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Gagal menyimpan. Penyimpanan HP mungkin penuh.')}};
@@ -113,6 +167,7 @@ function foto(f){return new Promise(r=>{if(!f)return r('');const im=new Image(),
 function sum(b){const bi=S.biaya.filter(x=>x.blok===b.id).reduce((a,x)=>a+x.jml,0)+S.pakai.filter(x=>x.blok===b.id).reduce((a,x)=>a+x.cost,0);
  const p=S.panen.filter(x=>x.blok===b.id),kg=p.reduce((a,x)=>a+x.kg,0),rev=p.reduce((a,x)=>a+x.kg*x.hrg,0);return{bi,kg,rev,laba:rev-bi}}
 
+function dashboardSummary(){const active=S.blok.filter(b=>!b.arsip);const plants=active.reduce((a,b)=>a+(b.pop||0),0);const totals=active.reduce((a,b)=>{const z=sum(b);a.kg+=z.kg;a.rev+=z.rev;return a},{kg:0,rev:0});return `<section class="overview"><div class="overview-heading"><strong>Ringkasan kebun</strong><span>${active.length} blok aktif</span></div><div class="metric"><span class="metric-label">Blok aktif</span><strong class="metric-value">${active.length}</strong><span class="metric-foot">Sedang berjalan</span></div><div class="metric"><span class="metric-label">Total tanaman</span><strong class="metric-value">${plants.toLocaleString('id-ID')}</strong><span class="metric-foot">Populasi blok aktif</span></div><div class="metric"><span class="metric-label">Total panen</span><strong class="metric-value">${f(totals.kg)} kg</strong><span class="metric-foot">Akumulasi musim aktif</span></div><div class="metric"><span class="metric-label">Pendapatan</span><strong class="metric-value">${rp(totals.rev)}</strong><span class="metric-foot">Dari hasil panen</span></div></section>`}
 function vBlok(){const e=cur('blok'),act=S.blok.filter(b=>!b.arsip),arc=S.blok.filter(b=>b.arsip);
  const card=b=>{const s=sum(b),pt=phiTil(b);return `<div class="card"><div class="item"><div><h3>${esc(b.nama)}</h3><span class="mut">${KN[b.kom]||esc(b.kom)}${b.var?' '+esc(b.var):''}, tanam ${fd(b.tgl)}${b.arsip?', selesai '+fd(b.arsip):''}</span></div><div style="text-align:right"><div class="big">${hst(b)}</div><span class="mut">HST</span></div></div>
  ${pt>today()?`<div class="note">Belum boleh panen sampai ${fd(pt)} (masa tunggu obat).</div>`:''}
@@ -122,7 +177,7 @@ function vBlok(){const e=cur('blok'),act=S.blok.filter(b=>!b.arsip),arc=S.blok.f
  <div><span class="mut">Laba</span><b class="${s.laba>=0?'pos':'neg'}">${rp(s.laba)}</b></div>
  <div><span class="mut">HPP per kg</span><b>${s.kg?rp(s.bi/s.kg):'-'}</b></div></div>
  <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${edBtn('blok',b.id)}<button class="ghost" onclick="arsip('${b.id}')">${b.arsip?'Buka lagi':'Tutup musim'}</button>${delBtn('blok',b.id)}</div></div>`};
- return `<details class="card" ${S.blok.length&&!e.id?'':'open'}><summary>${e.id?'Edit blok':'+ Tambah blok'}</summary>
+ return dashboardSummary()+`<details class="card" ${S.blok.length&&!e.id?'':'open'}><summary>${e.id?'Edit blok':'+ Tambah blok'}</summary>
 <label>Nama blok</label><input id="f_nama" value="${esc(e.nama)}" placeholder="Contoh: Blok A atas">
 <div class="row"><div><label>Tanaman</label><select id="f_kom">${Object.keys(KN).map(k=>`<option value="${k}" ${e.kom===k?'selected':''}>${KN[k]}</option>`).join('')}</select></div>
 <div><label>Varietas</label><input id="f_var" value="${esc(e.var)}"></div></div>
@@ -276,6 +331,7 @@ function vStok(){const P=PF||{},aktif=S.blok.some(b=>!b.arsip);
 function render(){$('#tgl').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  $('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('');
  $('#app').innerHTML={Blok:vBlok,Jadwal:vJadwal,Log:vLog,Biaya:vBiaya,Panen:vPanen,Stok:vStok,Hitung:vHitung}[tab]();if(tab==='Hitung')calc();if(tab==='Stok'){pkSync(1);PF=null}}
+const initialTheme=document.documentElement.dataset.theme;const themeButton=document.getElementById('themeToggle');if(themeButton)themeButton.textContent=initialTheme==='dark'?'☀':'☾';
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
