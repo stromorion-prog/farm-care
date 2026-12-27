@@ -47,7 +47,7 @@ details>summary{cursor:pointer;font-weight:600;color:var(--ac);padding:4px 0}
 .item{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .item img{max-width:100%;border-radius:8px;margin-top:8px}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
-nav button{flex:1;background:none;border:0;border-radius:0;color:var(--mut);padding:14px 2px;font-size:14px;font-weight:500}
+nav button{flex:1;background:none;border:0;border-radius:0;color:var(--mut);padding:14px 1px;font-size:12px;font-weight:500}
 nav button.on{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:90px;background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;display:none;z-index:9}
 </style>
@@ -59,14 +59,14 @@ nav button.on{color:var(--ac);font-weight:700;box-shadow:inset 0 3px 0 var(--ac)
 <div id="toast"></div>
 <script>
 const K='tani_v1';
-let S={blok:[],done:{},log:[],biaya:[],panen:[]},tab='Blok',pend='';
+let S={blok:[],done:{},log:[],biaya:[],panen:[],stok:[],pakai:[],tpl:{}},tab='Blok',pend='';
 try{const r=localStorage.getItem(K);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Gagal menyimpan. Penyimpanan HP mungkin penuh.')}};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const rp=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const hst=b=>Math.floor((new Date(today())-new Date(b.tgl))/864e5);
+const hst=b=>Math.floor((new Date(b.arsip||today())-new Date(b.tgl))/864e5);
 const uid=()=>Math.random().toString(36).slice(2,9);
 const v=i=>{const e=$('#'+i);return e?e.value.trim():''};
 const bn=id=>{const b=S.blok.find(x=>x.id===id);return b?b.nama:'(blok dihapus)'};
@@ -78,89 +78,110 @@ cabe:[[0,'Tanam dan siram perdana'],[7,'Sulam bibit yang mati'],[14,'Pupuk susul
 melon:[[0,'Tanam dan siram perdana'],[7,'Pupuk susulan 1'],[14,'Arahkan dan ikat rambatan'],[21,'Pupuk susulan 2 dan semprot pencegahan'],[28,'Pangkas tunas lateral bawah'],[35,'Polinasi pagi hari, catat tanggalnya'],[45,'Seleksi buah, sisakan 1 per tanaman'],[55,'Pupuk kalium, kurangi air'],[65,'Perkiraan panen']],
 semangka:[[0,'Tanam dan siram perdana'],[7,'Sulam bibit yang mati'],[10,'Pupuk susulan 1'],[14,'Arahkan sulur dan atur rambatan'],[21,'Pupuk susulan 2 dan semprot pencegahan'],[28,'Pangkas tunas lateral, sisakan cabang utama'],[35,'Polinasi pagi hari, catat tanggalnya'],[42,'Seleksi buah, sisakan 1 sampai 2 per tanaman'],[50,'Pupuk kalium saat buah membesar'],[60,'Kurangi air menjelang panen'],[65,'Perkiraan panen (sekitar 35 hari setelah polinasi)']]};
 
-const TABS=['Blok','Jadwal','Log','Biaya','Panen','Hitung'];
-let ht='Pestisida',LP=null;
-function go(t){tab=t;pend='';render()}
+const TABS=['Blok','Jadwal','Log','Biaya','Panen','Stok','Hitung'];
+let ht='Pestisida',LP=null,LQ=null,ed=null,PF=null,jt=null;
+function go(t){tab=t;pend='';ed=null;render()}
 function del(kind,id){if(pend!==kind+id){pend=kind+id;render();return}
- pend='';S[kind]=S[kind].filter(x=>x.id!==id);if(kind==='blok'){['log','biaya','panen'].forEach(k=>S[k]=S[k].filter(x=>x.blok!==id))}save();render()}
+ pend='';
+ const back=x=>{const it=S.stok.find(i=>i.id===x.item);if(it){it.qty+=x.q;it.val+=x.cost}};
+ if(kind==='pakai')S.pakai.filter(x=>x.id===id).forEach(back);
+ if(kind==='blok')S.pakai.filter(x=>x.blok===id).forEach(back);
+ S[kind]=S[kind].filter(x=>x.id!==id);
+ if(kind==='blok'){['log','biaya','panen','pakai'].forEach(k=>S[k]=S[k].filter(x=>x.blok!==id))}save();render()}
 const delBtn=(k,id)=>`<button class="ghost ${pend===k+id?'danger':''}" onclick="del('${k}','${id}')">${pend===k+id?'Yakin hapus?':'Hapus'}</button>`;
-const opts=()=>S.blok.map(b=>`<option value="${b.id}">${esc(b.nama)}</option>`).join('');
+const opts=sel=>S.blok.filter(b=>!b.arsip||b.id===sel).map(b=>`<option value="${b.id}" ${b.id===sel?'selected':''}>${esc(b.nama)}</option>`).join('');
 const needBlok=()=>S.blok.length?'':'<div class="card mut">Belum ada blok. Tambah blok dulu di tab Blok.</div>';
 
 function addBlok(){const nama=v('f_nama'),tgl=v('f_tgl');if(!nama||!tgl)return toast('Isi nama blok dan tanggal tanam.');
- S.blok.push({id:uid(),nama,kom:v('f_kom'),var:v('f_var'),tgl,luas:+v('f_luas')||0,pop:+v('f_pop')||0});save();render()}
+ const d={nama,kom:v('f_kom'),var:v('f_var'),tgl,luas:+v('f_luas')||0,pop:+v('f_pop')||0};
+ if(ed&&ed.k==='blok'){Object.assign(S.blok.find(x=>x.id===ed.id),d);ed=null}else S.blok.push(Object.assign({id:uid()},d));save();render()}
 function tg(key){if(S.done[key])delete S.done[key];else S.done[key]=1;save();render()}
 async function addLog(){const b=v('f_blok'),cat=v('f_cat');if(!b||!cat)return toast('Pilih blok dan tulis catatan.');
- const f=$('#f_foto').files[0];const img=await foto(f);
- S.log.unshift({id:uid(),blok:b,tgl:today(),cat,img});save();render()}
-function addBiaya(){const b=v('f_blok'),j=+v('f_jml');if(!b||!j)return toast('Pilih blok dan isi jumlah.');
- S.biaya.unshift({id:uid(),blok:b,tgl:v('f_tgl')||today(),kat:v('f_kat'),jml:j,ket:v('f_ket')});save();render()}
-function addPanen(){const b=v('f_blok'),kg=+v('f_kg'),h=+v('f_hrg');if(!b||!kg)return toast('Pilih blok dan isi berat panen.');
- S.panen.unshift({id:uid(),blok:b,tgl:v('f_tgl')||today(),kg,hrg:h});save();render()}
+ const img=await foto($('#f_foto').files[0]);
+ if(ed&&ed.k==='log'){const x=S.log.find(y=>y.id===ed.id);x.blok=b;x.cat=cat;if(img)x.img=img;ed=null}else S.log.unshift({id:uid(),blok:b,tgl:today(),cat,img});save();render()}
+function addBiaya(){const b=v('f_blok'),j=num('f_jml');if(!b||!j)return toast('Pilih blok dan isi jumlah.');
+ const d={blok:b,tgl:v('f_tgl')||today(),kat:v('f_kat'),jml:j,ket:v('f_ket')};
+ if(ed&&ed.k==='biaya'){Object.assign(S.biaya.find(x=>x.id===ed.id),d);ed=null}else S.biaya.unshift(Object.assign({id:uid()},d));save();render()}
+function addPanen(){const b=v('f_blok'),kg=num('f_kg'),h=num('f_hrg');if(!b||!kg)return toast('Pilih blok dan isi berat panen.');
+ const d={blok:b,tgl:v('f_tgl')||today(),kg,hrg:h},bk=S.blok.find(x=>x.id===b),pt=bk?phiTil(bk):'';
+ if(ed&&ed.k==='panen'){Object.assign(S.panen.find(x=>x.id===ed.id),d);ed=null}else S.panen.unshift(Object.assign({id:uid()},d));save();render();
+ if(pt&&pt>d.tgl)toast('Peringatan: masa tunggu obat sampai '+fd(pt)+'. Cek dulu sebelum dijual.')}
 function foto(f){return new Promise(r=>{if(!f)return r('');const im=new Image(),u=URL.createObjectURL(f);
  im.onload=()=>{const s=Math.min(1,480/im.width),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.6))};im.onerror=()=>r('');im.src=u})}
 
-function sum(b){const bi=S.biaya.filter(x=>x.blok===b.id).reduce((a,x)=>a+x.jml,0);
+function sum(b){const bi=S.biaya.filter(x=>x.blok===b.id).reduce((a,x)=>a+x.jml,0)+S.pakai.filter(x=>x.blok===b.id).reduce((a,x)=>a+x.cost,0);
  const p=S.panen.filter(x=>x.blok===b.id),kg=p.reduce((a,x)=>a+x.kg,0),rev=p.reduce((a,x)=>a+x.kg*x.hrg,0);return{bi,kg,rev,laba:rev-bi}}
 
-function vBlok(){let h=`<details class="card" ${S.blok.length?'':'open'}><summary>+ Tambah blok</summary>
-<label>Nama blok</label><input id="f_nama" placeholder="Contoh: Blok A atas">
-<div class="row"><div><label>Tanaman</label><select id="f_kom"><option value="cabe">Cabe</option><option value="melon">Melon</option><option value="semangka">Semangka</option></select></div>
-<div><label>Varietas</label><input id="f_var"></div></div>
-<div class="row"><div><label>Tanggal tanam</label><input id="f_tgl" type="date" value="${today()}"></div>
-<div><label>Luas (m²)</label><input id="f_luas" type="number" inputmode="decimal"></div>
-<div><label>Jumlah tanaman</label><input id="f_pop" type="number" inputmode="numeric"></div></div>
-<button class="full" onclick="addBlok()">Simpan blok</button></details>`;
- S.blok.forEach(b=>{const s=sum(b);h+=`<div class="card"><div class="item"><div><h3>${esc(b.nama)}</h3>
- <span class="mut">${({cabe:'Cabe',melon:'Melon',semangka:'Semangka'})[b.kom]||b.kom}${b.var?' '+esc(b.var):''}, tanam ${fd(b.tgl)}</span></div>
- <div style="text-align:right"><div class="big">${hst(b)}</div><span class="mut">HST</span></div></div>
- <div class="stats"><div><span class="mut">Tanaman</span><b>${b.pop.toLocaleString('id-ID')}</b></div>
- <div><span class="mut">Panen</span><b>${s.kg.toLocaleString('id-ID')} kg</b></div>
+function vBlok(){const e=cur('blok'),act=S.blok.filter(b=>!b.arsip),arc=S.blok.filter(b=>b.arsip);
+ const card=b=>{const s=sum(b),pt=phiTil(b);return `<div class="card"><div class="item"><div><h3>${esc(b.nama)}</h3><span class="mut">${KN[b.kom]||esc(b.kom)}${b.var?' '+esc(b.var):''}, tanam ${fd(b.tgl)}${b.arsip?', selesai '+fd(b.arsip):''}</span></div><div style="text-align:right"><div class="big">${hst(b)}</div><span class="mut">HST</span></div></div>
+ ${pt>today()?`<div class="note">Belum boleh panen sampai ${fd(pt)} (masa tunggu obat).</div>`:''}
+ <div class="stats"><div><span class="mut">Tanaman</span><b>${(b.pop||0).toLocaleString('id-ID')}</b></div>
+ <div><span class="mut">Panen</span><b>${f(s.kg)} kg</b></div>
  <div><span class="mut">Biaya</span><b>${rp(s.bi)}</b></div><div><span class="mut">Pendapatan</span><b>${rp(s.rev)}</b></div>
  <div><span class="mut">Laba</span><b class="${s.laba>=0?'pos':'neg'}">${rp(s.laba)}</b></div>
  <div><span class="mut">HPP per kg</span><b>${s.kg?rp(s.bi/s.kg):'-'}</b></div></div>
- <div style="margin-top:10px">${delBtn('blok',b.id)}</div></div>`});return h+vData()}
+ <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap">${edBtn('blok',b.id)}<button class="ghost" onclick="arsip('${b.id}')">${b.arsip?'Buka lagi':'Tutup musim'}</button>${delBtn('blok',b.id)}</div></div>`};
+ return `<details class="card" ${S.blok.length&&!e.id?'':'open'}><summary>${e.id?'Edit blok':'+ Tambah blok'}</summary>
+<label>Nama blok</label><input id="f_nama" value="${esc(e.nama)}" placeholder="Contoh: Blok A atas">
+<div class="row"><div><label>Tanaman</label><select id="f_kom">${Object.keys(KN).map(k=>`<option value="${k}" ${e.kom===k?'selected':''}>${KN[k]}</option>`).join('')}</select></div>
+<div><label>Varietas</label><input id="f_var" value="${esc(e.var)}"></div></div>
+<div class="row"><div><label>Tanggal tanam</label><input id="f_tgl" type="date" value="${e.tgl||today()}"></div>
+<div><label>Luas (m²)</label><input id="f_luas" type="number" inputmode="decimal" value="${e.luas||''}"></div>
+<div><label>Jumlah tanaman</label><input id="f_pop" type="number" inputmode="numeric" value="${e.pop||''}"></div></div>
+<button class="full" onclick="addBlok()">${e.id?'Simpan perubahan':'Simpan blok'}</button>${e.id?'<button class="ghost full" onclick="cancel()">Batal</button>':''}</details>`+
+ act.map(card).join('')+(arc.length?'<h3 style="margin-top:16px">Musim selesai</h3>'+arc.map(card).join(''):'')+vData()}
 
 function vData(){return `<div class="card"><h3>Cadangan data</h3><p class="mut">Simpan file cadangan secara berkala, terutama sebelum ganti HP atau hapus data Chrome. Memulihkan akan mengganti data di HP ini.</p><div class="row"><button onclick="exportData()">Simpan cadangan</button><button class="ghost" onclick="$('#f_imp').click()">Pulihkan dari file</button></div><input id="f_imp" type="file" accept=".json,application/json" style="display:none" onchange="importData(this.files[0])"></div>`}
 function exportData(){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='buku-kebun-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Cadangan disimpan.')}
-function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.blok))throw 0;S=Object.assign({blok:[],done:{},log:[],biaya:[],panen:[]},d);save();render();toast('Data dipulihkan.')}catch(e){toast('File cadangan tidak valid.')}};r.readAsText(f)}
+function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.blok))throw 0;S=Object.assign({blok:[],done:{},log:[],biaya:[],panen:[],stok:[],pakai:[],tpl:{}},d);save();render();toast('Data dipulihkan.')}catch(e){toast('File cadangan tidak valid.')}};r.readAsText(f)}
 
-function vJadwal(){if(!S.blok.length)return needBlok();const G={late:[],now:[],soon:[]};
- S.blok.forEach(b=>{const d=hst(b);(TPL[b.kom]||[]).forEach(([h,t])=>{const key=b.id+'|'+h,diff=h-d;if(S.done[key])return;
+function vJadwal(){if(jt)return vJadEdit();const bl=S.blok.filter(b=>!b.arsip);
+ if(!S.blok.length)return needBlok();if(!bl.length)return '<div class="card mut">Tidak ada blok aktif. Tambah atau buka lagi blok di tab Blok.</div>';
+ const G={late:[],now:[],soon:[]};
+ bl.forEach(b=>{const d=hst(b);getT(b.kom).forEach(([h,t])=>{const key=b.id+'|'+h,diff=h-d;if(S.done[key])return;
  const g=diff<0?'late':diff<=2?'now':diff<=7?'soon':null;if(g)G[g].push({key,t,b,h,diff})})});
  const T={late:'Terlambat',now:'Hari ini dan 2 hari ke depan',soon:'Minggu ini'};let h='',n=0;
  for(const g of ['late','now','soon']){if(!G[g].length)continue;n++;
  h+=`<div class="card ${g}"><h3>${T[g]}</h3>`+G[g].sort((a,b)=>a.diff-b.diff).map(x=>`<label class="task" style="color:inherit;font-size:16px;margin:0"><input type="checkbox" onchange="tg('${x.key}')">
  <span>${esc(x.t)}<br><span class="mut">${esc(x.b.nama)}, HST ${x.h}${x.diff<0?`, lewat ${-x.diff} hari`:x.diff===0?', hari ini':`, ${x.diff} hari lagi`}</span></span></label>`).join('')+'</div>'}
- return n?h+'<p class="mut">Jadwal ini template umum. Sesuaikan dengan anjuran di lahan lu.</p>':'<div class="card">Semua tugas minggu ini beres.</div>'}
+ return (n?h:'<div class="card">Semua tugas minggu ini beres.</div>')+`<button class="ghost full" onclick="jt='cabe';render()">Edit jadwal</button>`}
+function vJadEdit(){const k=jt,L=getT(k);return `<div class="card"><h3>Edit jadwal</h3><label>Tanaman</label><select onchange="jt=this.value;render()">${Object.keys(KN).map(x=>`<option value="${x}" ${x===k?'selected':''}>${KN[x]}</option>`).join('')}</select>
+${L.map((t,i)=>`<div class="row" style="margin-top:8px;align-items:center"><input type="number" value="${t[0]}" style="flex:0 0 76px" onchange="setT(${i},0,this.value)"><input value="${esc(t[1])}" onchange="setT(${i},1,this.value)"><button class="ghost" style="flex:0 0 auto" onclick="delT(${i})">Hapus</button></div>`).join('')}
+<div class="row" style="margin-top:12px"><button class="ghost" onclick="addT()">+ Tugas</button><button class="ghost" onclick="resetT()">Kembalikan default</button><button onclick="jt=null;render()">Selesai</button></div>
+<p class="mut">Angka di kiri adalah HST (hari setelah tanam). Perubahan berlaku untuk semua blok tanaman ini.</p></div>`}
+const mT=()=>{S.tpl=S.tpl||{};if(!S.tpl[jt])S.tpl[jt]=JSON.parse(JSON.stringify(TPL[jt]||[]));return S.tpl[jt]};
+function setT(i,c,val){const L=mT();L[i][c]=c?val:(+val||0);L.sort((a,b)=>a[0]-b[0]);save();render()}
+function delT(i){mT().splice(i,1);save();render()}
+function addT(){const L=mT();L.push([L.length?L[L.length-1][0]+7:0,'Tugas baru']);save();render()}
+function resetT(){if(S.tpl)delete S.tpl[jt];save();render()}
 
-function vLog(){if(!S.blok.length)return needBlok();
- let h=`<div class="card"><label>Blok</label><select id="f_blok">${opts()}</select><label>Catatan</label><textarea id="f_cat" rows="3" placeholder="Apa yang dikerjakan atau ditemukan hari ini?"></textarea>
- <label>Foto (opsional)</label><input id="f_foto" type="file" accept="image/*" capture="environment"><button class="full" onclick="addLog()">Simpan catatan</button></div>`;
- return h+S.log.map(x=>`<div class="card"><div class="item"><div><b>${esc(bn(x.blok))}</b> <span class="mut">${fd(x.tgl)}</span></div>${delBtn('log',x.id)}</div>
- <div style="white-space:pre-wrap">${esc(x.cat)}</div>${x.img?`<img src="${x.img}" alt="Foto catatan">`:''}</div>`).join('')}
+function vLog(){if(!S.blok.length)return needBlok();const e=cur('log');
+ return `<div class="card"><label>Blok</label><select id="f_blok">${opts(e.blok)}</select><label>Catatan</label><textarea id="f_cat" rows="3" placeholder="Apa yang dikerjakan atau ditemukan hari ini?">${esc(e.cat)}</textarea>
+ <label>Foto ${e.id?'(kosongkan kalau tidak diganti)':'(opsional)'}</label><input id="f_foto" type="file" accept="image/*" capture="environment"><button class="full" onclick="addLog()">${e.id?'Simpan perubahan':'Simpan catatan'}</button>${e.id?'<button class="ghost full" onclick="cancel()">Batal</button>':''}</div>`+
+ S.log.map(x=>`<div class="card"><div class="item"><div><b>${esc(bn(x.blok))}</b> <span class="mut">${fd(x.tgl)}</span></div><div>${edBtn('log',x.id)} ${delBtn('log',x.id)}</div></div><div style="white-space:pre-wrap">${esc(x.cat)}</div>${x.img?`<img src="${x.img}" alt="Foto catatan">`:''}</div>`).join('')}
 
-function vBiaya(){if(!S.blok.length)return needBlok();
- const tot=S.biaya.reduce((a,x)=>a+x.jml,0);
- return `<div class="card"><label>Blok</label><select id="f_blok">${opts()}</select>
- <div class="row"><div><label>Kategori</label><select id="f_kat"><option>Pupuk</option><option>Pestisida</option><option>Tenaga kerja</option><option>Bibit</option><option>Listrik/solar</option><option>Lain-lain</option></select></div>
- <div><label>Jumlah (Rp)</label><input id="f_jml" type="number" inputmode="numeric"></div></div>
- <div class="row"><div><label>Tanggal</label><input id="f_tgl" type="date" value="${today()}"></div><div><label>Keterangan</label><input id="f_ket"></div></div>
- <button class="full" onclick="addBiaya()">Simpan biaya</button></div>
+function vBiaya(){if(!S.blok.length)return needBlok();const e=cur('biaya');
+ const tot=S.biaya.reduce((a,x)=>a+x.jml,0)+S.pakai.reduce((a,x)=>a+x.cost,0);
+ return `<div class="card"><label>Blok</label><select id="f_blok">${opts(e.blok)}</select>
+ <div class="row"><div><label>Kategori</label><select id="f_kat">${KAT.map(k=>`<option ${e.kat===k?'selected':''}>${k}</option>`).join('')}</select></div>
+ <div><label>Jumlah (Rp)</label><input id="f_jml" type="number" step="any" inputmode="numeric" value="${e.jml||''}"></div></div>
+ <div class="row"><div><label>Tanggal</label><input id="f_tgl" type="date" value="${e.tgl||today()}"></div><div><label>Keterangan</label><input id="f_ket" value="${esc(e.ket)}"></div></div>
+ <button class="full" onclick="addBiaya()">${e.id?'Simpan perubahan':'Simpan biaya'}</button>${e.id?'<button class="ghost full" onclick="cancel()">Batal</button>':''}
+ <div class="note">Pupuk dan obat sebaiknya dicatat lewat tab Stok, supaya biayanya dihitung per pemakaian. Tab ini untuk tenaga kerja, listrik, dan biaya lain.</div></div>
  <p class="mut">Total biaya semua blok: <b>${rp(tot)}</b></p>`+
- S.biaya.map(x=>`<div class="card item"><div><b>${rp(x.jml)}</b> <span class="pill">${esc(x.kat)}</span><br><span class="mut">${esc(bn(x.blok))}, ${fd(x.tgl)}${x.ket?', '+esc(x.ket):''}</span></div>${delBtn('biaya',x.id)}</div>`).join('')}
+ S.biaya.map(x=>`<div class="card item"><div><b>${rp(x.jml)}</b> <span class="pill">${esc(x.kat)}</span><br><span class="mut">${esc(bn(x.blok))}, ${fd(x.tgl)}${x.ket?', '+esc(x.ket):''}</span></div><div>${edBtn('biaya',x.id)} ${delBtn('biaya',x.id)}</div></div>`).join('')+
+ S.pakai.map(x=>`<div class="card item"><div><b>${rp(x.cost)}</b> <span class="pill">${esc(x.jen)}</span><br><span class="mut">${esc(x.nama)} ${qty(x.q,x.u)}, ${esc(bn(x.blok))}, ${fd(x.tgl)}</span></div>${delBtn('pakai',x.id)}</div>`).join('')}
 
-function vPanen(){if(!S.blok.length)return needBlok();
+function vPanen(){if(!S.blok.length)return needBlok();const e=cur('panen');
  const kg=S.panen.reduce((a,x)=>a+x.kg,0),rev=S.panen.reduce((a,x)=>a+x.kg*x.hrg,0);
- return `<div class="card"><label>Blok</label><select id="f_blok">${opts()}</select>
- <div class="row"><div><label>Tanggal</label><input id="f_tgl" type="date" value="${today()}"></div>
- <div><label>Berat (kg)</label><input id="f_kg" type="number" inputmode="decimal"></div>
- <div><label>Harga per kg (Rp)</label><input id="f_hrg" type="number" inputmode="numeric"></div></div>
- <button class="full" onclick="addPanen()">Simpan panen</button></div>
- <p class="mut">Total panen: <b>${kg.toLocaleString('id-ID')} kg</b>, pendapatan <b>${rp(rev)}</b></p>`+
- S.panen.map(x=>`<div class="card item"><div><b>${x.kg.toLocaleString('id-ID')} kg</b> x ${rp(x.hrg)} = ${rp(x.kg*x.hrg)}<br><span class="mut">${esc(bn(x.blok))}, ${fd(x.tgl)}</span></div>${delBtn('panen',x.id)}</div>`).join('')}
-
+ return `<div class="card"><label>Blok</label><select id="f_blok">${opts(e.blok)}</select>
+ <div class="row"><div><label>Tanggal</label><input id="f_tgl" type="date" value="${e.tgl||today()}"></div>
+ <div><label>Berat (kg)</label><input id="f_kg" type="number" step="any" inputmode="decimal" value="${e.kg||''}"></div>
+ <div><label>Harga per kg (Rp)</label><input id="f_hrg" type="number" step="any" inputmode="numeric" value="${e.hrg||''}"></div></div>
+ <button class="full" onclick="addPanen()">${e.id?'Simpan perubahan':'Simpan panen'}</button>${e.id?'<button class="ghost full" onclick="cancel()">Batal</button>':''}</div>
+ <p class="mut">Total panen: <b>${f(kg)} kg</b>, pendapatan <b>${rp(rev)}</b></p>`+
+ S.panen.map(x=>`<div class="card item"><div><b>${f(x.kg)} kg</b> x ${rp(x.hrg)} = ${rp(x.kg*x.hrg)}<br><span class="mut">${esc(bn(x.blok))}, ${fd(x.tgl)}</span></div><div>${edBtn('panen',x.id)} ${delBtn('panen',x.id)}</div></div>`).join('')}
 const f=x=>x.toLocaleString('id-ID',{maximumFractionDigits:2});
 const qty=(x,u)=>u==='ml'?(x>=1000?f(x/1000)+' L':f(x)+' ml'):(x>=1000?f(x/1000)+' kg':f(x)+' g');
 const num=i=>+v(i)||0;
@@ -181,7 +202,7 @@ function cp(){const d=num('c_dos'),s=v('c_sat'),L=num('c_luas'),tk=num('c_tk'),v
  if(s.endsWith('/L')){per=d*tk;tot=d*W}else if(s.endsWith('/tangki')){per=d;tot=d*nt}else{tot=d*ha;per=tot/nt}
  const r=[['Produk per tangki ('+f(tk)+' L)',qty(per,u)]];
  if(full)r.push(['Air total',f(W)+' L'],['Jumlah tangki',f(nt)+' (siapkan '+Math.ceil(nt)+')'],['Produk total',qty(tot,u)]);
- return '<h3>'+esc((v('c_nama')||'Hasil')+' ('+v('c_jen')+')')+'</h3>'+rowsH(r)}
+ LQ={q:full?tot:per,u,blok:v('c_blok'),nama:v('c_nama')};return '<h3>'+esc((v('c_nama')||'Hasil')+' ('+v('c_jen')+')')+'</h3>'+rowsH(r)+'<button class="ghost full" onclick="keStok()">'+(full?'Catat pemakaian dari stok':'Catat 1 tangki dari stok')+'</button>'}
 function cf(){const m=v('c_mod'),d=num('c_dos'),pop=num('c_pop'),L=num('c_luas'),lt=num('c_lt');LP=null;
  if(!d)return hint('Isi dosis pupuk.');
  let kg,r=[];
@@ -193,7 +214,7 @@ function cf(){const m=v('c_mod'),d=num('c_dos'),pop=num('c_pop'),L=num('c_luas')
  if(pop)r.push(['Rata-rata per tanaman',f(kg*1e3/pop)+' g']);
  [['N','c_n'],['P₂O₅','c_p'],['K₂O','c_k']].forEach(([k,i])=>{const p=num(i);if(p)r.push(['Unsur '+k,f(kg*p/100)+' kg'])});
  const hg=num('c_hrg');if(hg){LP={kg,c:Math.round(kg*hg),nama:v('c_nama')};r.push(['Perkiraan biaya',rp(kg*hg)])}
- return '<h3>'+esc(v('c_nama')||'Hasil')+'</h3>'+rowsH(r)+(LP&&v('c_blok')?'<button class="full" onclick="catat()">Catat sebagai biaya</button>':'')}
+ LQ={q:kg*1e3,u:'g',blok:v('c_blok'),nama:v('c_nama')};return '<h3>'+esc(v('c_nama')||'Hasil')+'</h3>'+rowsH(r)+'<button class="ghost full" onclick="keStok()">Catat pemakaian dari stok</button>'+(LP&&v('c_blok')?'<button class="ghost full" onclick="catat()">Catat sebagai biaya langsung</button>':'')}
 function vHitung(){const P=ht==='Pestisida';
  let h=`<div class="row" style="margin-top:8px"><button class="${P?'':'ghost'}" onclick="setHt('Pestisida')">Pestisida</button><button class="${P?'ghost':''}" onclick="setHt('Pupuk')">Pupuk</button></div>`;
  const bl=`<label>Blok (isi luas otomatis)</label><select id="c_blok" onchange="fillBlok()"><option value="">Pilih blok (opsional)</option>${opts()}</select>`;
@@ -215,9 +236,46 @@ ${bl}
 <div class="card res" id="hasil"></div>
 <div class="note">Dosis pupuk tergantung fase tanaman, jenis tanah, dan rekomendasi setempat. Kandungan N, P, K diisi dari label kemasan.</div>`}
  return h}
+const KN={cabe:'Cabe',melon:'Melon',semangka:'Semangka'},KAT=['Pupuk','Pestisida','Tenaga kerja','Bibit','Listrik/solar','Lain-lain'],SAT={ml:['ml',1],L:['ml',1000],g:['g',1],kg:['g',1000]};
+const cur=k=>ed&&ed.k===k?(S[k].find(x=>x.id===ed.id)||{}):{};
+const edBtn=(k,id)=>`<button class="ghost" onclick="edit('${k}','${id}')">Edit</button>`;
+const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const getT=k=>(S.tpl&&S.tpl[k])||TPL[k]||[];
+function phiTil(b){let m='';S.pakai.forEach(x=>{if(x.blok===b.id&&x.phi>0){const e=addD(x.tgl,x.phi);if(e>m)m=e}});return m}
+function edit(k,id){ed={k,id};pend='';render();window.scrollTo(0,0)}
+function cancel(){ed=null;render()}
+function arsip(id){const b=S.blok.find(x=>x.id===id);b.arsip=b.arsip?'':today();save();render()}
+function beli(){const nama=v('s_nama'),q0=num('s_q'),h=num('s_h'),m=SAT[v('s_sat')];if(!nama||!q0||!h)return toast('Isi nama, jumlah, dan harga beli.');
+ let it=S.stok.find(x=>x.nama.toLowerCase()===nama.toLowerCase()&&x.u===m[0]);
+ if(!it){it={id:uid(),nama,jenis:v('s_jenis'),u:m[0],qty:0,val:0,phi:0};S.stok.push(it)}
+ it.qty+=q0*m[1];it.val+=h;const p=num('s_phi');if(p)it.phi=p;save();render();toast('Stok bertambah.')}
+function pakai(){const it=S.stok.find(x=>x.id===v('p_item')),b=v('p_blok'),m=SAT[v('p_sat')];let q=num('p_q');
+ if(!it||!b||!q)return toast('Pilih bahan, blok, dan isi jumlah.');
+ if(m[0]!==it.u)return toast('Satuan harus '+(it.u==='ml'?'ml atau L':'g atau kg')+'.');
+ q*=m[1];if(q>it.qty+1e-9)return toast('Stok tidak cukup. Sisa '+qty(it.qty,it.u));
+ const cost=it.qty?it.val*q/it.qty:0;it.qty-=q;it.val=Math.max(0,it.val-cost);if(it.qty<=1e-9){it.qty=0;it.val=0}
+ S.pakai.unshift({id:uid(),blok:b,item:it.id,nama:it.nama,jen:it.jenis,tgl:v('p_tgl')||today(),q,u:it.u,cost,phi:it.phi||0});save();render();toast('Tercatat. Biaya '+rp(cost)+'.')}
+function pkSync(first){const it=S.stok.find(x=>x.id===v('p_item')),s=$('#p_sat');if(it&&s&&!(first&&PF))s.value=it.u}
+function keStok(){if(!LQ)return;const n=(LQ.nama||'').toLowerCase();
+ const it=S.stok.find(i=>n&&i.nama.toLowerCase().includes(n)&&i.u===LQ.u)||S.stok.find(i=>i.u===LQ.u);
+ PF={item:it&&it.id,blok:LQ.blok,q:Math.round(LQ.q*100)/100,u:LQ.u};tab='Stok';ed=null;render();window.scrollTo(0,0);
+ if(!S.stok.length)toast('Tambah stok dulu di tab Stok.')}
+function vStok(){const P=PF||{},aktif=S.blok.some(b=>!b.arsip);
+ let h=`<div class="card"><h3>Beli atau tambah stok</h3>
+<div class="row"><div><label>Nama</label><input id="s_nama" placeholder="Nama pupuk atau obat"></div><div><label>Jenis</label><select id="s_jenis"><option>Pupuk</option><option>Pestisida</option><option>Lainnya</option></select></div></div>
+<div class="row"><div><label>Jumlah beli</label><input id="s_q" ${NI}></div><div><label>Satuan</label><select id="s_sat"><option>ml</option><option>L</option><option>g</option><option>kg</option></select></div><div><label>Harga total (Rp)</label><input id="s_h" ${NI}></div></div>
+<label>Masa tunggu panen, hari (dari label, opsional)</label><input id="s_phi" ${NI}>
+<button class="full" onclick="beli()">Simpan pembelian</button></div>`;
+ if(S.stok.length&&aktif)h+=`<div class="card"><h3>Catat pemakaian</h3><label>Bahan</label><select id="p_item" onchange="pkSync()">${S.stok.map(i=>`<option value="${i.id}" ${i.id===P.item?'selected':''}>${esc(i.nama)} (sisa ${qty(i.qty,i.u)})</option>`).join('')}</select>
+<label>Blok</label><select id="p_blok">${opts(P.blok)}</select>
+<div class="row"><div><label>Jumlah</label><input id="p_q" ${NI} value="${P.q||''}"></div><div><label>Satuan</label><select id="p_sat">${['ml','L','g','kg'].map(x=>`<option ${x===(P.u||'ml')?'selected':''}>${x}</option>`).join('')}</select></div><div><label>Tanggal</label><input id="p_tgl" type="date" value="${today()}"></div></div>
+<button class="full" onclick="pakai()">Catat dan hitung biaya</button>
+<div class="note">Biaya dihitung dari harga rata-rata stok. Contoh: beli 1 L seharga Rp100.000, dipakai 250 ml, biayanya Rp25.000.</div></div>`;
+ h+=`<p class="mut">Nilai stok tersisa: <b>${rp(S.stok.reduce((a,x)=>a+x.val,0))}</b></p>`;
+ return h+(S.stok.map(i=>{const pu=i.qty?i.val/i.qty*1000:0;return `<div class="card item"><div><b>${esc(i.nama)}</b> <span class="pill">${esc(i.jenis)}</span><br><span class="mut">Sisa ${qty(i.qty,i.u)}, nilai ${rp(i.val)}${i.qty?', rata-rata '+rp(pu)+' per '+(i.u==='ml'?'L':'kg'):''}${i.phi?', tunggu panen '+i.phi+' hari':''}</span></div>${delBtn('stok',i.id)}</div>`}).join('')||'<p class="mut">Belum ada stok.</p>')}
 function render(){$('#tgl').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  $('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('');
- $('#app').innerHTML={Blok:vBlok,Jadwal:vJadwal,Log:vLog,Biaya:vBiaya,Panen:vPanen,Hitung:vHitung}[tab]();if(tab==='Hitung')calc()}
+ $('#app').innerHTML={Blok:vBlok,Jadwal:vJadwal,Log:vLog,Biaya:vBiaya,Panen:vPanen,Stok:vStok,Hitung:vHitung}[tab]();if(tab==='Hitung')calc();if(tab==='Stok'){pkSync(1);PF=null}}
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
