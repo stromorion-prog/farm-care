@@ -103,6 +103,19 @@ nav button.on{color:var(--ac);background:var(--soft);box-shadow:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 
+/* Informasi interaktif */
+.info-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.info-controls label{margin:0 0 4px}
+.info-chart{width:100%;height:auto;display:block;overflow:visible}
+.info-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px}
+.info-legend span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.info-dot{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
+.info-table{width:100%;border-collapse:collapse;font-size:13px}
+.info-table th,.info-table td{padding:10px 8px;border-bottom:1px solid var(--bd);text-align:left}
+.info-table th:last-child,.info-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.info-table-wrap{overflow-x:auto}
+.info-empty{padding:28px 12px;text-align:center;color:var(--mut)}
+@media(max-width:380px){.info-controls{grid-template-columns:1fr}}
 /* Mobile clarity + swipe navigation */
 :root{--radius-card:20px}
 body{letter-spacing:-.008em}
@@ -156,7 +169,7 @@ cabe:[[0,'Tanam dan siram perdana'],[7,'Sulam bibit yang mati'],[14,'Pupuk susul
 melon:[[0,'Tanam dan siram perdana'],[7,'Pupuk susulan 1'],[14,'Arahkan dan ikat rambatan'],[21,'Pupuk susulan 2 dan semprot pencegahan'],[28,'Pangkas tunas lateral bawah'],[35,'Polinasi pagi hari, catat tanggalnya'],[45,'Seleksi buah, sisakan 1 per tanaman'],[55,'Pupuk kalium, kurangi air'],[65,'Perkiraan panen']],
 semangka:[[0,'Tanam dan siram perdana'],[7,'Sulam bibit yang mati'],[10,'Pupuk susulan 1'],[14,'Arahkan sulur dan atur rambatan'],[21,'Pupuk susulan 2 dan semprot pencegahan'],[28,'Pangkas tunas lateral, sisakan cabang utama'],[35,'Polinasi pagi hari, catat tanggalnya'],[42,'Seleksi buah, sisakan 1 sampai 2 per tanaman'],[50,'Pupuk kalium saat buah membesar'],[60,'Kurangi air menjelang panen'],[65,'Perkiraan panen (sekitar 35 hari setelah polinasi)']]};
 
-const TABS=['Blok','Jadwal','Log','Biaya','Panen','Stok','Hitung'];
+const TABS=['Blok','Jadwal','Log','Biaya','Panen','Stok','Hitung','Info'];
 let ht='Pestisida',LP=null,LQ=null,ed=null,PF=null,jt=null;
 function go(t){tab=t;pend='';ed=null;render()}
 function del(kind,id){if(pend!==kind+id){pend=kind+id;render();return}
@@ -352,17 +365,68 @@ function vStok(){const P=PF||{},aktif=S.blok.some(b=>!b.arsip);
 <div class="note">Biaya dihitung dari harga rata-rata stok. Contoh: beli 1 L seharga Rp100.000, dipakai 250 ml, biayanya Rp25.000.</div></div>`;
  h+=`<p class="mut">Nilai stok tersisa: <b>${rp(S.stok.reduce((a,x)=>a+x.val,0))}</b></p>`;
  return h+(S.stok.map(i=>{const pu=i.qty?i.val/i.qty*1000:0;return `<div class="card item"><div><b>${esc(i.nama)}</b> <span class="pill">${esc(i.jenis)}</span><br><span class="mut">Sisa ${qty(i.qty,i.u)}, nilai ${rp(i.val)}${i.qty?', rata-rata '+rp(pu)+' per '+(i.u==='ml'?'L':'kg'):''}${i.phi?', tunggu panen '+i.phi+' hari':''}</span></div>${delBtn('stok',i.id)}</div>`}).join('')||'<p class="mut">Belum ada stok.</p>')}
+
+function infoSeries(){
+ const metric=$('#infoMetric')?.value||'panen';
+ const active=S.blok.filter(b=>!b.arsip);
+ if(metric==='panen-bulanan'){
+  const m={};S.panen.forEach(x=>{const k=(x.tgl||'').slice(0,7);if(k)m[k]=(m[k]||0)+(+x.kg||0)});
+  return {title:'Panen per bulan',unit:'kg',data:Object.entries(m).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>({label:new Date(k+'-01T00:00:00').toLocaleDateString('id-ID',{month:'short',year:'2-digit'}),value:v}))};
+ }
+ if(metric==='pendapatan')return {title:'Pendapatan per blok',unit:'Rp',data:active.map(b=>({label:b.nama,value:sum(b).rev}))};
+ if(metric==='biaya')return {title:'Biaya per blok',unit:'Rp',data:active.map(b=>({label:b.nama,value:sum(b).bi}))};
+ return {title:'Panen per blok',unit:'kg',data:active.map(b=>({label:b.nama,value:sum(b).kg}))};
+}
+function infoFmt(n,unit){return unit==='Rp'?rp(n):f(n)+' '+unit}
+function infoTable(data,unit){
+ if(!data.length)return '<div class="info-empty">Belum ada data untuk ditampilkan.</div>';
+ return '<div class="info-table-wrap"><table class="info-table"><thead><tr><th>Periode / kategori</th><th>Nilai</th></tr></thead><tbody>'+data.map(x=>'<tr><td>'+esc(x.label)+'</td><td>'+infoFmt(x.value,unit)+'</td></tr>').join('')+'</tbody></table></div>';
+}
+function infoChart(data,unit,type){
+ if(!data.length)return '<div class="info-empty">Belum ada data untuk digambarkan. Catat blok, panen, atau biaya dulu.</div>';
+ const W=640,H=320,colors=['#287447','#e0a43a','#4b91c5','#c45d4d','#8a70b8','#4caaa0','#8b9b5a','#cf7d9d'];
+ if(type==='pie'){
+  const total=data.reduce((a,x)=>a+Math.max(0,x.value),0);
+  if(!total)return '<div class="info-empty">Belum ada nilai tercatat.</div>';
+  let angle=-Math.PI/2,paths='';
+  data.forEach((x,i)=>{const v=Math.max(0,x.value);if(!v)return;const next=angle+v/total*Math.PI*2,cx=190,cy=150,r=112,x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle),x2=cx+r*Math.cos(next),y2=cy+r*Math.sin(next),large=next-angle>Math.PI?1:0;paths+='<path d="M '+cx+' '+cy+' L '+x1+' '+y1+' A '+r+' '+r+' 0 '+large+' 1 '+x2+' '+y2+' Z" fill="'+colors[i%colors.length]+'"><title>'+esc(x.label)+': '+infoFmt(v,unit)+'</title></path>';angle=next});
+  return '<svg class="info-chart" viewBox="0 0 640 320" role="img" aria-label="Grafik roda">'+paths+'</svg><div class="info-legend">'+data.map((x,i)=>'<span><i class="info-dot" style="background:'+colors[i%colors.length]+'"></i>'+esc(x.label)+' · '+(total?Math.round(x.value/total*100):0)+'%</span>').join('')+'</div>';
+ }
+ const max=Math.max(1,...data.map(x=>x.value)),left=58,right=18,top=20,bottom=72,plotW=W-left-right,plotH=H-top-bottom,step=plotW/data.length;
+ let svg='<svg class="info-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik '+(type==='line'?'garis':'batang')+'">';
+ for(let i=0;i<=4;i++){const y=top+plotH*i/4,val=max*(4-i)/4;svg+='<line x1="'+left+'" y1="'+y+'" x2="'+(W-right)+'" y2="'+y+'" stroke="var(--bd)" stroke-width="1"/><text x="'+(left-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="var(--mut)">'+(unit==='Rp'?Math.round(val/1000)+'k':f(val))+'</text>'}
+ if(type==='bar'){
+  data.forEach((x,i)=>{const bh=Math.max(0,x.value/max*plotH),bw=Math.min(44,step*.62),xx=left+i*step+(step-bw)/2,yy=top+plotH-bh;svg+='<rect x="'+xx+'" y="'+yy+'" width="'+bw+'" height="'+bh+'" rx="6" fill="'+colors[i%colors.length]+'"><title>'+esc(x.label)+': '+infoFmt(x.value,unit)+'</title></rect><text x="'+(left+i*step+step/2)+'" y="'+(H-42)+'" text-anchor="middle" font-size="11" fill="var(--mut)">'+esc(x.label.slice(0,10))+'</text>'});
+ }else{
+  const pts=data.map((x,i)=>[left+step*(i+.5),top+plotH-(x.value/max*plotH)]);
+  svg+='<polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="var(--ac)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>';
+  pts.forEach((p,i)=>{svg+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="6" fill="var(--ac)"><title>'+esc(data[i].label)+': '+infoFmt(data[i].value,unit)+'</title></circle><text x="'+p[0]+'" y="'+(H-42)+'" text-anchor="middle" font-size="11" fill="var(--mut)">'+esc(data[i].label.slice(0,10))+'</text>'});
+ }
+ return svg+'</svg>';
+}
+function renderInfo(){
+ const box=$('#infoVisual');if(!box)return;
+ const d=infoSeries(),type=$('#infoType')?.value||'bar';
+ box.innerHTML='<h3>'+esc(d.title)+'</h3><p class="mut">Total: <b>'+infoFmt(d.data.reduce((a,x)=>a+x.value,0),d.unit)+'</b></p>'+(type==='table'?infoTable(d.data,d.unit):infoChart(d.data,d.unit,type));
+}
+function vInfo(){
+ const total=S.blok.reduce((a,b)=>{const x=sum(b);a.kg+=x.kg;a.rev+=x.rev;a.cost+=x.bi;return a},{kg:0,rev:0,cost:0});
+ return '<section class="overview"><div class="overview-heading"><strong>Informasi kebun</strong><span>Ringkasan dari catatan tersimpan</span></div><div class="metric"><span class="metric-label">Total panen</span><strong class="metric-value">'+f(total.kg)+' kg</strong></div><div class="metric"><span class="metric-label">Pendapatan</span><strong class="metric-value">'+rp(total.rev)+'</strong></div><div class="metric"><span class="metric-label">Biaya tercatat</span><strong class="metric-value">'+rp(total.cost)+'</strong></div><div class="metric"><span class="metric-label">Laba kotor</span><strong class="metric-value">'+rp(total.rev-total.cost)+'</strong></div></section>'+
+ '<div class="card"><h3>Analisis data</h3><div class="info-controls"><div><label for="infoMetric">Data</label><select id="infoMetric" onchange="renderInfo()"><option value="panen">Panen per blok</option><option value="panen-bulanan">Panen per bulan</option><option value="pendapatan">Pendapatan per blok</option><option value="biaya">Biaya per blok</option></select></div><div><label for="infoType">Tampilan</label><select id="infoType" onchange="renderInfo()"><option value="bar">Grafik batang</option><option value="pie">Grafik roda</option><option value="line">Grafik garis</option><option value="table">Tabel</option></select></div></div><div id="infoVisual" aria-live="polite"></div></div>'+
+ '<p class="mut">Grafik diperbarui otomatis dari data blok, panen, dan biaya. Tidak mengubah atau menghapus catatan.</p>';
+}
+
 function render(){$('#tgl').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  $('#nav').innerHTML=TABS.map(t=>`<button type="button" data-symbol="${NAV_META[t]}" aria-label="${t}" aria-current="${t===tab?'page':'false'}" class="${t===tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('');
  const app=$('#app');app.classList.remove('swipe-enter');void app.offsetWidth;
- app.innerHTML={Blok:vBlok,Jadwal:vJadwal,Log:vLog,Biaya:vBiaya,Panen:vPanen,Stok:vStok,Hitung:vHitung}[tab]();
- app.classList.add('swipe-enter');if(tab==='Hitung')calc();if(tab==='Stok'){pkSync(1);PF=null}}
+ app.innerHTML={Blok:vBlok,Jadwal:vJadwal,Log:vLog,Biaya:vBiaya,Panen:vPanen,Stok:vStok,Hitung:vHitung,Info:vInfo}[tab]();
+ app.classList.add('swipe-enter');if(tab==='Hitung')calc();if(tab==='Info')renderInfo();if(tab==='Stok'){pkSync(1);PF=null}}
 
 const NAV_META={Blok:'▦',Jadwal:'◷',Log:'☷',Biaya:'◈',Panen:'♧',Stok:'▤',Hitung:'∑'};
 let swipeStart=null,lastSwipeAt=0;
-function swipeIgnored(el){return !!(el&&el.closest('input,select,textarea,button,a,label,[contenteditable="true"],nav,details summary'))}
+function swipeIgnored(el){return !!(el&&el.closest('input,select,textarea,button,a,[contenteditable="true"],nav,summary'))}
 function swipeNavigate(dir){
- const now=Date.now();if(now-lastSwipeAt<280)return;lastSwipeAt=now;
+ const now=Date.now();if(now-lastSwipeAt<320)return;lastSwipeAt=now;
  if(tab==='Hitung'){
   const next=dir>0?'Pupuk':'Pestisida';
   if(ht!==next){setHt(next);return}
@@ -370,19 +434,18 @@ function swipeNavigate(dir){
  const i=TABS.indexOf(tab),next=TABS[i+dir];
  if(next)go(next);
 }
-const swipeArea=document.getElementById('app');
-if(swipeArea){
- swipeArea.addEventListener('touchstart',e=>{
-  if(e.touches.length!==1||swipeIgnored(e.target)){swipeStart=null;return}
-  const t=e.touches[0];swipeStart={x:t.clientX,y:t.clientY};
- },{passive:true});
- swipeArea.addEventListener('touchend',e=>{
-  if(!swipeStart||!e.changedTouches.length){swipeStart=null;return}
-  const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;
-  swipeStart=null;
-  if(Math.abs(dx)>68&&Math.abs(dy)<55)swipeNavigate(dx<0?1:-1);
- },{passive:true});
-}
+document.addEventListener('touchstart',e=>{
+ const app=document.getElementById('app');
+ if(!app||!app.contains(e.target)||e.touches.length!==1||swipeIgnored(e.target)){swipeStart=null;return}
+ const t=e.touches[0];swipeStart={x:t.clientX,y:t.clientY};
+},{passive:true,capture:true});
+document.addEventListener('touchend',e=>{
+ if(!swipeStart||!e.changedTouches.length){swipeStart=null;return}
+ const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;
+ swipeStart=null;
+ if(Math.abs(dx)>52&&Math.abs(dx)>Math.abs(dy)*1.35)swipeNavigate(dx<0?1:-1);
+},{passive:true,capture:true});
+document.addEventListener('touchcancel',()=>{swipeStart=null},{passive:true});
 
 const initialTheme=document.documentElement.dataset.theme;const themeButton=document.getElementById('themeToggle');if(themeButton)themeButton.textContent=initialTheme==='dark'?'☀':'☾';
 render();
