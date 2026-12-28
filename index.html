@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Buku Kebun</title>
+<title>Terra Farm Care</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2f6f3a">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="app-logo.svg">
+<link rel="apple-touch-icon" href="app-logo.svg">
 <style>
 :root{--bg:#f4f1e8;--card:#fffdf7;--tx:#2a2418;--mut:#7a7261;--ac:#2f6f3a;--ac2:#c8372d;--bd:#ddd5c0;--ok:#2f6f3a;--warn:#c8372d;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -60,7 +60,7 @@ body{background:var(--bg);color:var(--tx);font-size:15px;line-height:1.5;padding
 h1,h2,h3{font-family:inherit;letter-spacing:-.025em}
 header{max-width:760px;padding:22px 18px 12px}
 .brandline{display:flex;align-items:center;justify-content:space-between;gap:14px}
-.brand-copy{min-width:0}
+.brand-copy{min-width:0}.brand-logo{width:54px;height:54px;flex:0 0 54px;object-fit:contain;border-radius:15px;background:var(--card);border:1px solid var(--bd);box-shadow:0 4px 14px #10271910}
 .eyebrow{display:block;color:var(--ac);font-size:10px;font-weight:800;letter-spacing:.13em;margin-bottom:4px}
 header h1{font-size:clamp(25px,7vw,32px);font-weight:800;line-height:1.12}
 header p{font-size:13px;margin-top:5px}
@@ -105,7 +105,7 @@ nav button.on{color:var(--ac);background:var(--soft);box-shadow:none}
 </style>
 </head>
 <body>
-<header><div class="brandline"><div class="brand-copy"><span class="eyebrow">CATATAN & MANAJEMEN PERTANIAN</span><h1>Buku Kebun</h1><p id="tgl"></p></div><button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Ganti tema" title="Ganti tema">◐</button></div></header>
+<header><div class="brandline"><img class="brand-logo" src="app-logo.svg" alt="Logo Terra Farm Care"><div class="brand-copy"><span class="eyebrow">MANAJEMEN PERTANIAN TERPADU</span><h1>Terra Farm Care</h1><p id="tgl"></p></div><button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Ganti tema" title="Ganti tema">◐</button></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
@@ -188,7 +188,7 @@ function vBlok(){const e=cur('blok'),act=S.blok.filter(b=>!b.arsip),arc=S.blok.f
  act.map(card).join('')+(arc.length?'<h3 style="margin-top:16px">Musim selesai</h3>'+arc.map(card).join(''):'')+vData()}
 
 function vData(){return `<div class="card"><h3>Cadangan data</h3><p class="mut">Simpan file cadangan secara berkala, terutama sebelum ganti HP atau hapus data Chrome. Memulihkan akan mengganti data di HP ini.</p><div class="row"><button onclick="exportData()">Simpan cadangan</button><button class="ghost" onclick="$('#f_imp').click()">Pulihkan dari file</button></div><input id="f_imp" type="file" accept=".json,application/json" style="display:none" onchange="importData(this.files[0])"></div>`}
-function exportData(){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='buku-kebun-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Cadangan disimpan.')}
+function exportData(){const b=new Blob([JSON.stringify(S)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='terra-farm-care-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Cadangan disimpan.')}
 function importData(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.blok))throw 0;S=Object.assign({blok:[],done:{},log:[],biaya:[],panen:[],stok:[],pakai:[],tpl:{}},d);save();render();toast('Data dipulihkan.')}catch(e){toast('File cadangan tidak valid.')}};r.readAsText(f)}
 
 function vJadwal(){if(jt)return vJadEdit();const bl=S.blok.filter(b=>!b.arsip);
