@@ -102,11 +102,35 @@ nav button.on{color:var(--ac);background:var(--soft);box-shadow:none}
 @media(min-width:640px){header{padding:28px 24px 14px}main{padding:10px 24px 28px}.overview{grid-template-columns:repeat(4,minmax(0,1fr))}.card{padding:18px}#nav{justify-content:center;padding-left:max(12px,calc((100vw - 720px)/2));padding-right:max(12px,calc((100vw - 720px)/2))}nav button{flex:0 1 100px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+
+/* Mobile clarity + swipe navigation */
+:root{--radius-card:20px}
+body{letter-spacing:-.008em}
+header{padding-top:18px}
+header p{line-height:1.35}
+.card{border-radius:var(--radius-card);padding:clamp(14px,3.8vw,19px);margin:10px 0}
+.card h3{line-height:1.25;margin-bottom:3px}
+label{font-size:12px;font-weight:650;letter-spacing:.01em;margin:10px 0 4px}
+input,select,textarea{font-size:15px}
+button{font-size:14px}
+.mut{line-height:1.4}
+.note{font-size:12px;line-height:1.45}
+#app{min-height:55vh;touch-action:pan-y;overscroll-behavior-x:contain}
+#app.swipe-enter{animation:page-enter .19s ease-out}
+@keyframes page-enter{from{opacity:.55;transform:translateX(var(--swipe-from,8px))}to{opacity:1;transform:translateX(0)}}
+#nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#nav button::before{content:attr(data-symbol);font-size:17px;line-height:1}
+#nav button{transition:background .18s ease,color .18s ease}
+#nav button.on{font-weight:750}
+#swipe-hint{max-width:760px;margin:0 auto;padding:0 18px 5px;color:var(--mut);font-size:10px;letter-spacing:.02em;text-align:right}
+@media(min-width:640px){#swipe-hint{display:none}}
+@media(prefers-reduced-motion:reduce){#app.swipe-enter{animation:none}}
+
 </style>
 </head>
 <body>
 <header><div class="brandline"><img class="brand-logo" src="terra-farm-logo.png?v=5" alt="Logo Terra Farm Care"><div class="brand-copy"><span class="eyebrow">MANAJEMEN PERTANIAN TERPADU</span><h1>Terra Farm Care</h1><p id="tgl"></p></div><button class="theme-toggle" id="themeToggle" type="button" onclick="toggleTheme()" aria-label="Ganti tema" title="Ganti tema">◐</button></div></header>
-<main id="app"></main>
+<div id="swipe-hint" aria-hidden="true">Geser kiri / kanan untuk berpindah halaman</div><main id="app" aria-live="polite"></main>
 <nav id="nav"></nav>
 <div id="toast"></div>
 <script>
@@ -329,8 +353,37 @@ function vStok(){const P=PF||{},aktif=S.blok.some(b=>!b.arsip);
  h+=`<p class="mut">Nilai stok tersisa: <b>${rp(S.stok.reduce((a,x)=>a+x.val,0))}</b></p>`;
  return h+(S.stok.map(i=>{const pu=i.qty?i.val/i.qty*1000:0;return `<div class="card item"><div><b>${esc(i.nama)}</b> <span class="pill">${esc(i.jenis)}</span><br><span class="mut">Sisa ${qty(i.qty,i.u)}, nilai ${rp(i.val)}${i.qty?', rata-rata '+rp(pu)+' per '+(i.u==='ml'?'L':'kg'):''}${i.phi?', tunggu panen '+i.phi+' hari':''}</span></div>${delBtn('stok',i.id)}</div>`}).join('')||'<p class="mut">Belum ada stok.</p>')}
 function render(){$('#tgl').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
- $('#nav').innerHTML=TABS.map(t=>`<button class="${t===tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('');
- $('#app').innerHTML={Blok:vBlok,Jadwal:vJadwal,Log:vLog,Biaya:vBiaya,Panen:vPanen,Stok:vStok,Hitung:vHitung}[tab]();if(tab==='Hitung')calc();if(tab==='Stok'){pkSync(1);PF=null}}
+ $('#nav').innerHTML=TABS.map(t=>`<button type="button" data-symbol="${NAV_META[t]}" aria-label="${t}" aria-current="${t===tab?'page':'false'}" class="${t===tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('');
+ const app=$('#app');app.classList.remove('swipe-enter');void app.offsetWidth;
+ app.innerHTML={Blok:vBlok,Jadwal:vJadwal,Log:vLog,Biaya:vBiaya,Panen:vPanen,Stok:vStok,Hitung:vHitung}[tab]();
+ app.classList.add('swipe-enter');if(tab==='Hitung')calc();if(tab==='Stok'){pkSync(1);PF=null}}
+
+const NAV_META={Blok:'▦',Jadwal:'◷',Log:'☷',Biaya:'◈',Panen:'♧',Stok:'▤',Hitung:'∑'};
+let swipeStart=null,lastSwipeAt=0;
+function swipeIgnored(el){return !!(el&&el.closest('input,select,textarea,button,a,label,[contenteditable="true"],nav,details summary'))}
+function swipeNavigate(dir){
+ const now=Date.now();if(now-lastSwipeAt<280)return;lastSwipeAt=now;
+ if(tab==='Hitung'){
+  const next=dir>0?'Pupuk':'Pestisida';
+  if(ht!==next){setHt(next);return}
+ }
+ const i=TABS.indexOf(tab),next=TABS[i+dir];
+ if(next)go(next);
+}
+const swipeArea=document.getElementById('app');
+if(swipeArea){
+ swipeArea.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||swipeIgnored(e.target)){swipeStart=null;return}
+  const t=e.touches[0];swipeStart={x:t.clientX,y:t.clientY};
+ },{passive:true});
+ swipeArea.addEventListener('touchend',e=>{
+  if(!swipeStart||!e.changedTouches.length){swipeStart=null;return}
+  const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;
+  swipeStart=null;
+  if(Math.abs(dx)>68&&Math.abs(dy)<55)swipeNavigate(dx<0?1:-1);
+ },{passive:true});
+}
+
 const initialTheme=document.documentElement.dataset.theme;const themeButton=document.getElementById('themeToggle');if(themeButton)themeButton.textContent=initialTheme==='dark'?'☀':'☾';
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
