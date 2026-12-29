@@ -417,12 +417,12 @@ function vInfo(){
 }
 
 function render(){$('#tgl').textContent=new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
- $('#nav').innerHTML=TABS.map(t=>`<button type="button" data-symbol="${NAV_META[t]}" aria-label="${t}" aria-current="${t===tab?'page':'false'}" class="${t===tab?'on':''}" onclick="go('${t}')">${t}</button>`).join('');
+ $('#nav').innerHTML=TABS.map(t=>`<button type="button" data-symbol="${NAV_META[t]||'▂▅▇'}" aria-label="${t==='Info'?'Analisis':t}" aria-current="${t===tab?'page':'false'}" class="${t===tab?'on':''}" onclick="go('${t}')">${t==='Info'?'Analisis':t}</button>`).join('');
  const app=$('#app');app.classList.remove('swipe-enter');void app.offsetWidth;
  app.innerHTML={Blok:vBlok,Jadwal:vJadwal,Log:vLog,Biaya:vBiaya,Panen:vPanen,Stok:vStok,Hitung:vHitung,Info:vInfo}[tab]();
  app.classList.add('swipe-enter');if(tab==='Hitung')calc();if(tab==='Info')renderInfo();if(tab==='Stok'){pkSync(1);PF=null}}
 
-const NAV_META={Blok:'▦',Jadwal:'◷',Log:'☷',Biaya:'◈',Panen:'♧',Stok:'▤',Hitung:'∑'};
+const NAV_META={Blok:'▦',Jadwal:'◷',Log:'☷',Biaya:'◈',Panen:'♧',Stok:'▤',Hitung:'∑',Info:'▂▅▇'};
 let swipeStart=null,lastSwipeAt=0;
 function swipeIgnored(el){return !!(el&&el.closest('input,select,textarea,button,a,[contenteditable="true"],nav,summary'))}
 function swipeNavigate(dir){
